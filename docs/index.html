@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>R れんしゅう!</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;900&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:'M PLUS Rounded 1c',sans-serif;
+    background:#0b0b2a;color:#e0e0f0;
+    min-height:100vh;min-height:100dvh;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    overflow:hidden;position:relative;
+  }
+  canvas#rain{position:fixed;top:0;left:0;width:100vw;height:100vh;pointer-events:none;z-index:0}
+  .app{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;padding:16px;width:100%;max-width:620px}
+  .hdr{text-align:center;margin-bottom:10px}
+  .hdr h1{font-size:2rem;font-weight:900;background:linear-gradient(135deg,#60a5fa,#a78bfa,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:2px}
+  .hdr .sub{font-size:0.82rem;color:#8888bb;margin-top:2px}
+
+  .main{display:flex;gap:16px;align-items:flex-start;width:100%;margin-bottom:10px}
+  @media(max-width:540px){.main{flex-direction:column;align-items:center}}
+
+  .plane-wrap{position:relative;width:320px;height:320px;flex-shrink:0}
+  canvas#plane{width:100%;height:100%;border-radius:14px}
+  @media(max-width:540px){.plane-wrap{width:280px;height:280px}}
+
+  .side{display:flex;flex-direction:column;gap:10px;flex:1;min-width:140px}
+  @media(max-width:540px){.side{width:280px}}
+  .score-card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:14px;text-align:center}
+  .sc-val{font-size:3.2rem;font-weight:900;line-height:1;transition:color 0.3s}
+  .sc-lbl{font-size:0.7rem;color:#8888bb;letter-spacing:2px;margin-top:2px}
+  .sc-best{font-size:0.7rem;color:#555;margin-top:4px}
+  .hint-card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:12px;min-height:90px}
+  .hint-title{font-size:0.65rem;color:#666;letter-spacing:1px;margin-bottom:4px}
+  .hint-text{font-size:0.82rem;color:#bbb;line-height:1.5}
+
+  .fb{font-size:1.15rem;font-weight:700;min-height:1.5em;text-align:center;margin-bottom:10px;transition:color 0.3s}
+
+  .btn-row{display:flex;gap:10px;align-items:center}
+  #go{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;padding:13px 40px;font-size:1.05rem;font-weight:700;font-family:inherit;border-radius:50px;cursor:pointer;transition:transform .1s,box-shadow .2s;box-shadow:0 4px 20px rgba(99,102,241,.3);letter-spacing:2px}
+  #go:hover{transform:scale(1.03)}
+  #go:active{transform:scale(.97)}
+  #go.on{background:linear-gradient(135deg,#ef4444,#f97316);box-shadow:0 4px 20px rgba(239,68,68,.3)}
+  #otaku{background:none;border:1px solid #333;color:#555;padding:7px 11px;font-size:.65rem;font-family:inherit;border-radius:8px;cursor:pointer}
+  #otaku:hover{color:#999;border-color:#666}
+  #otaku.on{color:#a78bfa;border-color:#a78bfa}
+
+  .err{background:rgba(30,30,46,.95);border:1px solid #f87171;color:#f87171;padding:14px 20px;border-radius:12px;max-width:380px;text-align:center;line-height:1.6;font-size:.85rem;display:none;margin-top:12px}
+  .err code{background:#2a2a3a;padding:2px 6px;border-radius:4px}
+
+  .dbg{position:fixed;bottom:6px;left:6px;right:6px;background:rgba(0,0,0,.92);border:1px solid #333;border-radius:10px;padding:8px 12px;font-family:'Courier New',monospace;font-size:.65rem;color:#aaa;line-height:1.5;display:none;z-index:10;max-width:600px;margin:0 auto}
+  .dbg.on{display:block}
+  .dbg .k{color:#666}.dbg .v{color:#6ee7b7}
+</style>
+</head>
+<body>
+<canvas id="rain"></canvas>
+<div class="app">
+  <div class="hdr">
+    <h1>R れんしゅう!</h1>
+    <div class="sub">アメリカえいごの R をれんしゅうしよう</div>
+  </div>
+
+  <div class="main">
+    <div class="plane-wrap">
+      <canvas id="plane" width="640" height="640"></canvas>
+    </div>
+    <div class="side">
+      <div class="score-card">
+        <div class="sc-val" id="sv">0</div>
+        <div class="sc-lbl">スコア</div>
+        <div class="sc-best" id="best"></div>
+      </div>
+      <div class="hint-card">
+        <div class="hint-title">ヒント</div>
+        <div class="hint-text" id="ht">「RRRR」とながくいってみよう</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fb" id="fb">スタートをおしてね</div>
+
+  <div class="btn-row">
+    <button id="go">スタート</button>
+    <button id="otaku">ヲタクモード</button>
+  </div>
+
+  <div class="err" id="err">
+    マイクがつかえません。<br>Firefoxでファイルをひらくか、<br>
+    <code>python3 -m http.server</code> で<br>
+    <code>http://localhost:8000</code> をひらいてね
+  </div>
+</div>
+<div class="dbg" id="dbg"></div>
+
+<script>
+(function(){
+  // --- DOM ---
+  const goBtn=document.getElementById('go'),otakuBtn=document.getElementById('otaku');
+  const fbEl=document.getElementById('fb'),htEl=document.getElementById('ht');
+  const svEl=document.getElementById('sv'),bestEl=document.getElementById('best');
+  const planeC=document.getElementById('plane'),rainC=document.getElementById('rain');
+  const errEl=document.getElementById('err'),dbgEl=document.getElementById('dbg');
+  const pCtx=planeC.getContext('2d'),rCtx=rainC.getContext('2d');
+
+  // --- State ---
+  let actx=null,ana=null,mic=null,on=false,af=null,otaku=false;
+  let vFrames=0,dScore=0,best=0;
+
+  // --- Constants ---
+  const FFT=4096,SIL=-55,VREQ=4,TILT=6;
+  // Elliptical target: center, scale factors, threshold radius=1 in normalized space
+  const TX=14,TY=14,SX=12,SY=5; // scaleX=12 (wide tolerance), scaleY=5
+  const MATCH=60;
+  // Attack/release smoothing: rise fast, fall slow
+  const ATK=0.25,REL=0.04;
+
+  // --- Vertical name columns (matrix-style, bottom to top) ---
+  // Each column streams names vertically, one character at a time, scrolling upward.
+  // Names are drawn from a shuffled deck so every kid's name appears before any repeats.
+  // Full clear each frame — no ghosting.
+  const NAMES='こたろう いっせい ひなの こうのすけ せいしゅう かれん さら ゆうり すみれ りんい りつき さえ しゅんすけ あさひ'.split(' ');
+
+  // Shuffled deck: cycles through all names in random order, then reshuffles
+  let deck=[],deckIdx=0;
+  function shuffleDeck(){
+    deck=[...NAMES];
+    for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+    deckIdx=0;
+  }
+  function nextName(){
+    if(deckIdx>=deck.length)shuffleDeck();
+    return deck[deckIdx++];
+  }
+  shuffleDeck();
+
+  // Each column holds a queue of {char, y, alpha} being drawn
+  let columns=[];
+  const CHAR_H=22; // vertical spacing between characters within a name
+  const COL_W=40;  // horizontal spacing — lots of columns
+
+  function initRain(){
+    rainC.width=window.innerWidth;rainC.height=window.innerHeight;
+    const nc=Math.ceil(rainC.width/COL_W);
+    columns=[];
+    for(let i=0;i<nc;i++){
+      const gap=120+Math.random()*200;
+      const speed=.15+Math.random()*.25;
+      const col={
+        x:i*COL_W+COL_W/2,
+        words:[],
+        speed:speed,
+        gap:gap,
+        nextY:0,
+        hue:225+Math.random()*50,
+        baseAlpha:.04+Math.random()*.04,
+      };
+      // Pre-populate: fill the column from top to bottom with names already in place
+      let y=-50-Math.random()*150; // start above screen for variety
+      while(y<rainC.height+200){
+        const nm=nextName();
+        col.words.push({nm,y});
+        y+=nm.length*CHAR_H+gap*(0.7+Math.random()*0.6);
+      }
+      col.nextY=y;
+      columns.push(col);
+    }
+  }
+
+  function tickRain(){
+    rCtx.clearRect(0,0,rainC.width,rainC.height);
+    rCtx.font='12px "M PLUS Rounded 1c",sans-serif';
+    rCtx.textAlign='center';rCtx.textBaseline='middle';
+
+    for(const col of columns){
+      // Spawn a new word at the bottom when there's room
+      const nameH=4*CHAR_H; // approximate max name height
+      if(col.words.length===0||col.words[col.words.length-1].y<rainC.height-col.gap){
+        const nm=nextName();
+        col.words.push({nm,y:col.nextY});
+        col.nextY=col.words[col.words.length-1].y+nm.length*CHAR_H+col.gap;
+      }
+
+      // Move and draw all words
+      for(let w=col.words.length-1;w>=0;w--){
+        const word=col.words[w];
+        word.y-=col.speed;
+
+        // Remove if entirely off top
+        const lastCharY=word.y+(word.nm.length-1)*CHAR_H;
+        if(lastCharY<-20){col.words.splice(w,1);continue;}
+
+        // Draw each character of the name
+        for(let c=0;c<word.nm.length;c++){
+          const cy=word.y+c*CHAR_H;
+          if(cy<-20||cy>rainC.height+20)continue;
+
+          // Fade at screen edges
+          const dBot=rainC.height-cy, dTop=cy;
+          let a=col.baseAlpha;
+          if(dBot<80) a*=dBot/80;
+          else if(dTop<80) a*=dTop/80;
+
+          rCtx.fillStyle=`hsla(${col.hue},35%,62%,${a})`;
+          rCtx.fillText(word.nm[c],col.x,cy);
+        }
+      }
+    }
+  }
+  initRain();
+  setInterval(tickRain,33);
+  window.addEventListener('resize',initRain);
+
+  // --- Audio helpers ---
+  function b(hz,sr){return Math.round(hz/(sr/FFT))}
+  function avg(d,lo,hi){let s=0,c=0;for(let i=lo;i<=hi&&i<d.length;i++){s+=d[i];c++}return c?s/c:-100}
+  function pk(d,lo,hi){let m=-Infinity;for(let i=lo;i<=hi&&i<d.length;i++)if(d[i]>m)m=d[i];return m}
+
+  // --- Analyze one frame -> raw score 0-100, or -1 for silence/onset ---
+  function frame(d,sr){
+    const f1p=pk(d,b(250,sr),b(600,sr));
+    const ma=avg(d,b(800,sr),b(1800,sr));
+    const da=avg(d,b(2000,sr),b(3500,sr));
+    const f3n=pk(d,b(2200,sr),b(3000,sr));
+    const va=avg(d,b(1800,sr),b(2200,sr));
+    const hi=avg(d,b(3500,sr),b(5500,sr));
+    const sp=pk(d,b(100,sr),b(4000,sr));
+    const wb=avg(d,b(600,sr),b(900,sr));
+    const rb=avg(d,b(1000,sr),b(1600,sr));
+    const f1a=avg(d,b(250,sr),b(600,sr));
+
+    const info={pk:sp.toFixed(1),f1:f1p.toFixed(1),mrg:ma.toFixed(1),drp:da.toFixed(1),f3n:f3n.toFixed(1),hi:hi.toFixed(1)};
+
+    if(sp<SIL){vFrames=0;return{s:-1,info,r:'silence'}}
+    vFrames++;
+    if(vFrames<VREQ)return{s:-1,info,r:'onset'};
+
+    const cd=(ma-da)-TILT;
+    const fp=f3n-va;
+    const x=cd, y=20-fp;
+
+    // Elliptical distance (normalized)
+    const ndx=(x-TX)/SX, ndy=(y-TY)/SY;
+    const nd=Math.sqrt(ndx*ndx+ndy*ndy);
+    const maxD=2.0; // tighter: 0 at 2x normalized radius
+    let sc=Math.max(0,100*(1-nd/maxD));
+
+    // Boost so that "inside the circle" = high score. Old 80 -> 100.
+    sc=Math.min(100, sc*1.25);
+
+    // Penalties — only for clearly wrong sounds, not borderline R
+    const sib=hi-f1a;
+    if(sib>5)sc*=.3; else if(sib>0)sc*=.8;
+    const wv=wb-rb;
+    if(wv>18)sc*=.5; else if(wv>14)sc*=.75;
+    if(sp-f1p>20)sc*=.3;
+
+    info.x=x.toFixed(1);info.y=y.toFixed(1);info.nd=nd.toFixed(2);
+    info.wv=wv.toFixed(1);info.sib=sib.toFixed(1);
+    return{s:Math.round(sc),info,r:'ok',x,y,nd};
+  }
+
+  // --- Plane drawing ---
+  const PW=640,PH=640,PAD=36;
+  // Data range for the plane viewport
+  const VXmin=-5,VXmax=35,VYmin=-2,VYmax=28;
+
+  function d2p(dx,dy){
+    return{
+      px:PAD+((dx-VXmin)/(VXmax-VXmin))*(PW-PAD*2),
+      py:(PH-PAD)-((dy-VYmin)/(VYmax-VYmin))*(PH-PAD*2)
+    };
+  }
+
+  // Smoothed dot position
+  let dotX=TX,dotY=TY,dotAlpha=0;
+  // Trail
+  const TRL=24;let trail=[];let tFrame=0;
+
+  function drawPlane(score,hasSignal){
+    pCtx.clearRect(0,0,PW,PH);
+    pCtx.fillStyle='#0c0c24';
+    pCtx.fillRect(0,0,PW,PH);
+
+    // Grid
+    pCtx.strokeStyle='rgba(255,255,255,0.04)';pCtx.lineWidth=1;
+    for(let i=0;i<=12;i++){
+      const fx=PAD+(i/12)*(PW-PAD*2);
+      const fy=PAD+(i/12)*(PH-PAD*2);
+      pCtx.beginPath();pCtx.moveTo(fx,PAD);pCtx.lineTo(fx,PH-PAD);pCtx.stroke();
+      pCtx.beginPath();pCtx.moveTo(PAD,fy);pCtx.lineTo(PW-PAD,fy);pCtx.stroke();
+    }
+
+    // Target ellipse
+    const tc=d2p(TX,TY);
+    // Visual radii: 1 normalized unit in each direction
+    const rx=Math.abs(d2p(TX+SX,TY).px-tc.px);
+    const ry=Math.abs(d2p(TX,TY+SY).py-tc.py);
+
+    // Glow
+    const grd=pCtx.createRadialGradient(tc.px,tc.py,0,tc.px,tc.py,Math.max(rx,ry)*1.3);
+    grd.addColorStop(0,'rgba(74,222,128,0.1)');grd.addColorStop(1,'rgba(74,222,128,0)');
+    pCtx.fillStyle=grd;pCtx.fillRect(0,0,PW,PH);
+
+    // Ellipse border
+    pCtx.beginPath();pCtx.ellipse(tc.px,tc.py,rx,ry,0,0,Math.PI*2);
+    pCtx.strokeStyle='rgba(74,222,128,0.4)';pCtx.lineWidth=2;pCtx.stroke();
+
+    // R label
+    pCtx.font='bold 32px "M PLUS Rounded 1c",sans-serif';
+    pCtx.fillStyle='rgba(74,222,128,0.3)';
+    pCtx.textAlign='center';pCtx.textBaseline='middle';
+    pCtx.fillText('R',tc.px,tc.py);
+
+    // Corner labels
+    pCtx.font='11px "M PLUS Rounded 1c",sans-serif';
+    pCtx.fillStyle='rgba(255,255,255,0.12)';
+    pCtx.textAlign='left';pCtx.textBaseline='top';
+    pCtx.fillText('ぼいん',PAD+4,PAD+4);
+    pCtx.textAlign='right';
+    pCtx.fillText('R ゾーン',PW-PAD-4,PAD+4);
+    pCtx.textBaseline='bottom';
+    pCtx.fillText('W / はなごえ',PW-PAD-4,PH-PAD-4);
+    pCtx.textAlign='left';
+    pCtx.fillText('よわい おと',PAD+4,PH-PAD-4);
+
+    // Axis labels
+    pCtx.font='10px "M PLUS Rounded 1c",sans-serif';
+    pCtx.fillStyle='rgba(255,255,255,0.15)';
+    pCtx.textAlign='center';pCtx.textBaseline='top';
+    pCtx.fillText('したのかたち →',PW/2,PH-PAD+8);
+    pCtx.save();
+    pCtx.translate(PAD-12,PH/2);pCtx.rotate(-Math.PI/2);
+    pCtx.textBaseline='bottom';
+    pCtx.fillText('↑ くちのかたち',0,0);
+    pCtx.restore();
+
+    if(!hasSignal){dotAlpha=Math.max(0,dotAlpha-0.03);} else {dotAlpha=Math.min(1,dotAlpha+0.1);}
+    if(dotAlpha<=0)return;
+
+    // Trail
+    for(let i=0;i<trail.length;i++){
+      const t=trail[i],tp=d2p(t.x,t.y);
+      const a=((i+1)/trail.length)*0.25*dotAlpha;
+      const sz=3+((i+1)/trail.length)*4;
+      pCtx.beginPath();pCtx.arc(tp.px,tp.py,sz,0,Math.PI*2);
+      pCtx.fillStyle=`rgba(167,139,250,${a})`;pCtx.fill();
+    }
+
+    // Dot
+    const dp=d2p(dotX,dotY);
+    const col=scolor(score);
+    pCtx.globalAlpha=dotAlpha;
+    pCtx.shadowColor=col;pCtx.shadowBlur=score>MATCH?30:14;
+    pCtx.beginPath();pCtx.arc(dp.px,dp.py,11,0,Math.PI*2);
+    pCtx.fillStyle=col;pCtx.fill();
+    pCtx.shadowBlur=0;
+    pCtx.beginPath();pCtx.arc(dp.px,dp.py,11,0,Math.PI*2);
+    pCtx.strokeStyle='rgba(255,255,255,0.5)';pCtx.lineWidth=2;pCtx.stroke();
+
+    // Arrow to target
+    const ax=tc.px-dp.px,ay=tc.py-dp.py;
+    const ad=Math.sqrt(ax*ax+ay*ay);
+    if(ad>rx*0.6){
+      const ll=Math.min(28,ad*0.35);
+      const nx=ax/ad,ny=ay/ad;
+      pCtx.beginPath();
+      pCtx.moveTo(dp.px+nx*15,dp.py+ny*15);
+      pCtx.lineTo(dp.px+nx*(15+ll),dp.py+ny*(15+ll));
+      pCtx.strokeStyle='rgba(255,255,255,0.2)';pCtx.lineWidth=2;pCtx.stroke();
+      const ex=dp.px+nx*(15+ll),ey=dp.py+ny*(15+ll);
+      const ang=Math.atan2(ny,nx);
+      pCtx.beginPath();pCtx.moveTo(ex,ey);
+      pCtx.lineTo(ex-7*Math.cos(ang-.4),ey-7*Math.sin(ang-.4));
+      pCtx.lineTo(ex-7*Math.cos(ang+.4),ey-7*Math.sin(ang+.4));
+      pCtx.closePath();pCtx.fillStyle='rgba(255,255,255,0.2)';pCtx.fill();
+    }
+    pCtx.globalAlpha=1;
+  }
+
+  function scolor(s){
+    if(s<40)return`hsl(${s*.75},80%,55%)`;
+    if(s<70)return`hsl(${30+(s-40)*2},80%,55%)`;
+    return`hsl(${90+(s-70)*2},75%,55%)`;
+  }
+
+  // --- Hints ---
+  function getHint(x,y,score,has){
+    if(!has)return{f:'きこえてるよ...',h:'「RRRR」とながくいってみよう',c:'#8888bb'};
+    if(score>=80)return{f:'すごい! かんぺき!',h:'そのちょうし!',c:'#4ade80'};
+    if(score>=60)return{f:'いいかんじ!',h:'もうすこしだけ したをまるめてみて',c:'#a78bfa'};
+
+    const dx=x-TX,dy=y-TY;
+    // Determine dominant direction to advise
+    const ndx=dx/SX,ndy=dy/SY;
+    if(Math.abs(ndx)>Math.abs(ndy)){
+      if(ndx<0)return{f:'おしい!',h:'したをもっとうしろにひいてみよう',c:'#facc15'};
+      else return{f:'おしい!',h:'したをすこしリラックスさせてみて',c:'#facc15'};
+    } else {
+      if(ndy<0)return{f:'がんばれ!',h:'くちをもうすこしまるくしてみよう',c:'#fb923c'};
+      else return{f:'がんばれ!',h:'くちをすこしあけてみよう',c:'#fb923c'};
+    }
+  }
+
+  // --- Main loop ---
+  function loop(){
+    if(!on)return;
+
+    const d=new Float32Array(ana.frequencyBinCount);
+    ana.getFloatFrequencyData(d);
+
+    const r=frame(d,actx.sampleRate);
+    const has=r.s>=0;
+    let raw=has?r.s:0;
+
+    // Attack/release envelope: rise fast, fall slow
+    if(raw>dScore) dScore+=(raw-dScore)*ATK;   // fast attack
+    else           dScore+=(raw-dScore)*REL;    // slow release
+    // But if silence for a while, let it drop a bit faster
+    if(!has) dScore+=(0-dScore)*0.02;
+
+    const ds=Math.round(Math.max(0,Math.min(100,dScore)));
+    if(ds>best&&has)best=ds;
+
+    // Dot position: smooth toward current, or hold if silence
+    if(has&&r.x!==undefined){
+      dotX+=(r.x-dotX)*0.15;
+      dotY+=(r.y-dotY)*0.15;
+      dotX=Math.max(VXmin,Math.min(VXmax,dotX));
+      dotY=Math.max(VYmin,Math.min(VYmax,dotY));
+      if(tFrame++%2===0){trail.push({x:dotX,y:dotY});if(trail.length>TRL)trail.shift();}
+    }
+
+    svEl.textContent=ds;
+    svEl.style.color=scolor(ds);
+    bestEl.textContent=best>0?'ベスト: '+best:'';
+
+    const fb=getHint(dotX,dotY,ds,has);
+    fbEl.textContent=fb.f;fbEl.style.color=fb.c;
+    htEl.textContent=fb.h;
+
+    drawPlane(ds,has);
+
+    if(otaku){
+      const i=r.info;
+      dbgEl.innerHTML=
+        `<span class=k>state:</span><span class=v>${r.r}</span> `+
+        `<span class=k>raw:</span><span class=v>${r.s}</span> `+
+        `<span class=k>disp:</span><span class=v>${ds}</span> `+
+        `<span class=k>best:</span><span class=v>${best}</span><br>`+
+        `<span class=k>pk:</span><span class=v>${i.pk}</span> `+
+        `<span class=k>f1:</span><span class=v>${i.f1}</span> `+
+        `<span class=k>mrg:</span><span class=v>${i.mrg}</span> `+
+        `<span class=k>drp:</span><span class=v>${i.drp}</span> `+
+        `<span class=k>f3n:</span><span class=v>${i.f3n}</span> `+
+        `<span class=k>hi:</span><span class=v>${i.hi}</span>`+
+        (i.x?`<br><span class=k>x:</span><span class=v>${i.x}</span> `+
+          `<span class=k>y:</span><span class=v>${i.y}</span> `+
+          `<span class=k>nd:</span><span class=v>${i.nd}</span> `+
+          `<span class=k>wv:</span><span class=v>${i.wv}</span> `+
+          `<span class=k>sib:</span><span class=v>${i.sib}</span>`:'');
+    }
+
+    af=requestAnimationFrame(loop);
+  }
+
+  // --- Start/stop ---
+  async function start(){
+    try{mic=await navigator.mediaDevices.getUserMedia({audio:true})}
+    catch(e){errEl.style.display='block';return}
+
+    actx=new(window.AudioContext||window.webkitAudioContext)();
+    await actx.resume();
+    const src=actx.createMediaStreamSource(mic);
+    ana=actx.createAnalyser();
+    ana.fftSize=FFT;ana.smoothingTimeConstant=0.7;
+    ana.minDecibels=-90;ana.maxDecibels=-10;
+    src.connect(ana);
+
+    on=true;vFrames=0;dScore=0;best=0;
+    dotX=TX;dotY=TY;trail=[];tFrame=0;dotAlpha=0;
+    goBtn.textContent='ストップ';goBtn.classList.add('on');
+    fbEl.textContent='きこえてるよ...';fbEl.style.color='#8888bb';
+    bestEl.textContent='';
+    loop();
+  }
+
+  function stop(){
+    on=false;
+    if(af)cancelAnimationFrame(af);
+    if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}
+    if(actx){actx.close();actx=null}
+    goBtn.textContent='スタート';goBtn.classList.remove('on');
+    fbEl.textContent=best>=60?'ベスト: '+best+' すごい!':'スタートをおしてね';
+    fbEl.style.color=best>=60?'#4ade80':'#8888bb';
+    htEl.textContent='「RRRR」とながくいってみよう';
+  }
+
+  goBtn.addEventListener('click',()=>{if(on)stop();else start()});
+  otakuBtn.addEventListener('click',()=>{otaku=!otaku;otakuBtn.classList.toggle('on',otaku);dbgEl.classList.toggle('on',otaku)});
+
+  drawPlane(0,false);
+})();
+</script>
+</body>
+</html>
