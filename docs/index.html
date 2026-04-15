@@ -19,7 +19,6 @@
   .app{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;padding:16px;width:100%;max-width:620px}
   .hdr{text-align:center;margin-bottom:8px}
   .hdr h1{font-size:2rem;font-weight:900;background:linear-gradient(135deg,#60a5fa,#a78bfa,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:2px}
-  .hdr .sub{font-size:0.82rem;color:#8888bb;margin-top:2px}
 
   .main{display:flex;gap:16px;align-items:flex-start;width:100%;margin-bottom:8px}
   @media(max-width:540px){.main{flex-direction:column;align-items:center;gap:10px}}
@@ -39,8 +38,6 @@
   .hint-title{font-size:0.65rem;color:#666;letter-spacing:1px;margin-bottom:4px}
   .hint-text{font-size:0.82rem;color:#bbb;line-height:1.5}
 
-  .fb{font-size:1.1rem;font-weight:700;min-height:1.4em;text-align:center;margin-bottom:6px;transition:color 0.3s}
-  @media(max-width:540px){.fb{font-size:1rem}}
 
   #go{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;padding:10px 28px;font-size:.95rem;font-weight:700;font-family:inherit;border-radius:50px;cursor:pointer;transition:transform .1s,box-shadow .2s;box-shadow:0 4px 16px rgba(99,102,241,.3);letter-spacing:2px;margin-top:10px;width:100%}
   #go:hover{transform:scale(1.03)}
@@ -64,7 +61,6 @@
 <div class="app">
   <div class="hdr">
     <h1>R れんしゅう!</h1>
-    <div class="sub">アメリカえいごの R をれんしゅうしよう</div>
   </div>
 
   <div class="main">
@@ -86,7 +82,6 @@
     </div>
   </div>
 
-  <div class="fb" id="fb">スタートをおしてね</div>
 
   <div class="err" id="err">
     マイクがつかえません。<br>Firefoxでファイルをひらくか、<br>
@@ -100,7 +95,7 @@
 (function(){
   // --- DOM ---
   const goBtn=document.getElementById('go'),otakuBtn=document.getElementById('otaku');
-  const fbEl=document.getElementById('fb'),htEl=document.getElementById('ht');
+  const htEl=document.getElementById('ht');
   const svEl=document.getElementById('sv'),bestEl=document.getElementById('best');
   const planeC=document.getElementById('plane'),rainC=document.getElementById('rain');
   const errEl=document.getElementById('err'),dbgEl=document.getElementById('dbg');
@@ -439,7 +434,6 @@
     bestEl.textContent=best>0?'ベスト: '+best:'';
 
     const fb=getHint(dotX,dotY,ds,has);
-    fbEl.textContent=fb.f;fbEl.style.color=fb.c;
     htEl.textContent=fb.h;
 
     drawPlane(ds,has);
@@ -483,7 +477,6 @@
     on=true;vFrames=0;dScore=0;best=0;
     dotX=TX;dotY=TY;trail=[];tFrame=0;dotAlpha=0;
     goBtn.textContent='ストップ';goBtn.classList.add('on');
-    fbEl.textContent='きこえてるよ...';fbEl.style.color='#8888bb';
     bestEl.textContent='';
     loop();
   }
@@ -494,8 +487,7 @@
     if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}
     if(actx){actx.close();actx=null}
     goBtn.textContent='スタート';goBtn.classList.remove('on');
-    fbEl.textContent=best>=60?'ベスト: '+best+' すごい!':'スタートをおしてね';
-    fbEl.style.color=best>=60?'#4ade80':'#8888bb';
+    bestEl.textContent=best>=60?'ベスト: '+best+' すごい!':'';
     htEl.textContent='「RRRR」とながくいってみよう';
   }
 
